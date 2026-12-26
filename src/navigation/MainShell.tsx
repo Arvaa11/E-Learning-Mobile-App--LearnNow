@@ -12,11 +12,21 @@ import type { MainTabParams } from '../types';
 
 const Tab = createBottomTabNavigator<MainTabParams>();
 
+<<<<<<< HEAD
 export function MainShell({ theme: propTheme }: { theme?: AppTheme }) {
   const insets = useSafeAreaInsets();
   const themePreference = useLearning((s) => s.themePreference);
   const systemScheme = useColorScheme() ?? 'light';
   const theme = propTheme ?? resolveTheme(themePreference, systemScheme);
+=======
+export function MainShell({ theme: _propTheme }: { theme?: AppTheme }) {
+  const insets = useSafeAreaInsets();
+  const themePreference = useLearning((s) => s.themePreference);
+  const systemScheme = useColorScheme() ?? 'light';
+  const theme = resolveTheme(themePreference, systemScheme);
+
+  const bottomPad = Math.max(insets.bottom, 6);
+>>>>>>> a6e3505 (Update mobile app)
 
   return (
     <Tab.Navigator
@@ -28,8 +38,13 @@ export function MainShell({ theme: propTheme }: { theme?: AppTheme }) {
           backgroundColor: theme.tabBg,
           borderTopColor: theme.border,
           borderTopWidth: 1,
+<<<<<<< HEAD
           height: 58 + Math.max(insets.bottom, 6),
           paddingBottom: Math.max(insets.bottom, 6),
+=======
+          height: 58 + bottomPad,
+          paddingBottom: bottomPad,
+>>>>>>> a6e3505 (Update mobile app)
           paddingTop: 6,
         },
         tabBarLabelStyle: {
@@ -51,10 +66,25 @@ export function MainShell({ theme: propTheme }: { theme?: AppTheme }) {
         },
       })}
     >
+<<<<<<< HEAD
       <Tab.Screen name="Explore">{() => <ExploreScreen theme={theme} />}</Tab.Screen>
       <Tab.Screen name="Learn">{() => <LearnTabScreen theme={theme} />}</Tab.Screen>
       <Tab.Screen name="Search">{() => <SearchTabScreen theme={theme} />}</Tab.Screen>
       <Tab.Screen name="Settings">{() => <SettingsScreen theme={theme} />}</Tab.Screen>
+=======
+      <Tab.Screen name="Explore">
+        {() => <ExploreScreen theme={theme} />}
+      </Tab.Screen>
+      <Tab.Screen name="Learn">
+        {() => <LearnTabScreen theme={theme} />}
+      </Tab.Screen>
+      <Tab.Screen name="Search">
+        {() => <SearchTabScreen theme={theme} />}
+      </Tab.Screen>
+      <Tab.Screen name="Settings">
+        {() => <SettingsScreen theme={theme} />}
+      </Tab.Screen>
+>>>>>>> a6e3505 (Update mobile app)
     </Tab.Navigator>
   );
 }
