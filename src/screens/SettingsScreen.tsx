@@ -1,21 +1,33 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLearning } from '../store/learning';
-import { LIGHT_THEME, type AppTheme } from '../theme';
+import { resolveTheme, type AppTheme } from '../theme';
 import type { AppLanguage, RootStackParams, ThemePreference } from '../types';
 
-export function SettingsScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
+export function SettingsScreen({ theme: propTheme }: { theme?: AppTheme }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const insets = useSafeAreaInsets();
+
   const themePreference = useLearning((s) => s.themePreference);
   const setThemePreference = useLearning((s) => s.setThemePreference);
   const language = useLearning((s) => s.language);
   const setLanguage = useLearning((s) => s.setLanguage);
+  const resetProgress = useLearning((s) => s.resetProgress);
 
-  const primaryTextColor = (theme as AppTheme & { primaryText?: string }).primaryText ?? '#FFFFFF';
+  const systemScheme = useColorScheme() ?? 'light';
+  const theme = propTheme ?? resolveTheme(themePreference, systemScheme);
+
+  const [confirmingReset, setConfirmingReset] = useState(false);
+
+  const executeReset = () => {
+    resetProgress();
+    setConfirmingReset(false);
+    Alert.alert('Progress reset', 'Your course completions, quiz scores, and notes have been cleared.');
+  };
 
   return (
     <ScrollView
@@ -55,12 +67,13 @@ export function SettingsScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
           <Text style={[styles.cardTitle, { color: theme.text }]}>Appearance</Text>
         </View>
         <Text style={[styles.cardHint, { color: theme.textMuted }]}>
-          Current theme: {themePreference === 'dark' ? 'Dark' : 'Light'}
+          Active mode: {theme.isDark ? 'Dark' : 'Light'} ({themePreference})
         </Text>
 
         <View style={styles.optionRow}>
           {(
             [
+              { key: 'system', label: 'System', icon: 'phone-portrait-outline' },
               { key: 'light', label: 'Light', icon: 'sunny-outline' },
               { key: 'dark', label: 'Dark', icon: 'moon-outline' },
             ] as { key: ThemePreference; label: string; icon: keyof typeof Ionicons.glyphMap }[]
@@ -80,10 +93,10 @@ export function SettingsScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
               >
                 <Ionicons
                   name={item.icon}
-                  size={18}
-                  color={selected ? primaryTextColor : theme.textMuted}
+                  size={17}
+                  color={selected ? theme.primaryText : theme.textMuted}
                 />
-                <Text style={[styles.optionLabel, { color: selected ? primaryTextColor : theme.text }]}>
+                <Text style={[styles.optionLabel, { color: selected ? theme.primaryText : theme.text }]}>
                   {item.label}
                 </Text>
               </Pressable>
@@ -121,13 +134,48 @@ export function SettingsScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
                   },
                 ]}
               >
-                <Text style={[styles.optionLabel, { color: selected ? primaryTextColor : theme.text }]}>
+                <Text style={[styles.optionLabel, { color: selected ? theme.primaryText : theme.text }]}>
                   {item.label}
                 </Text>
               </Pressable>
             );
           })}
         </View>
+      </View>
+
+      <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <View style={styles.cardHeader}>
+          <Ionicons name="refresh-outline" size={20} color={theme.primary} />
+          <Text style={[styles.cardTitle, { color: theme.text }]}>Learning Data</Text>
+        </View>
+        <Text style={[styles.cardHint, { color: theme.textMuted }]}>
+          Clear completed lessons, quiz scores, enrollments, and timestamped notes.
+        </Text>
+
+        {!confirmingReset ? (
+          <Pressable
+            onPress={() => setConfirmingReset(true)}
+            style={[styles.resetBtn, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}
+          >
+            <Ionicons name="trash-outline" size={18} color={theme.text} />
+            <Text style={[styles.resetBtnText, { color: theme.text }]}>Reset Progress</Text>
+          </Pressable>
+        ) : (
+          <View style={styles.confirmRow}>
+            <Pressable
+              onPress={() => setConfirmingReset(false)}
+              style={[styles.confirmCancelBtn, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}
+            >
+              <Text style={[styles.optionLabel, { color: theme.text }]}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              onPress={executeReset}
+              style={[styles.confirmDangerBtn, { backgroundColor: theme.primary }]}
+            >
+              <Text style={[styles.optionLabel, { color: theme.primaryText }]}>Confirm Reset</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
     </ScrollView>
   );
@@ -150,9 +198,20 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   navRowLabel: { flex: 1, fontSize: 15, fontWeight: '700' },
-  optionRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
+  optionRow: { flexDirection: 'row', gap: 8, marginTop: 2 },
   optionBtn: {
     flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  optionLabel: { fontSize: 13, fontWeight: '700' },
+  resetBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -160,6 +219,23 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 12,
     borderWidth: 1,
+    marginTop: 2,
   },
-  optionLabel: { fontSize: 14, fontWeight: '700' },
+  resetBtnText: { fontSize: 14, fontWeight: '700' },
+  confirmRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
+  confirmCancelBtn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 13,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  confirmDangerBtn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 13,
+    borderRadius: 12,
+  },
 });
