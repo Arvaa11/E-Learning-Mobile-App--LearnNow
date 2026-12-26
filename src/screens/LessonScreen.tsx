@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { VideoView, useVideoPlayer } from 'expo-video';
-import { useEffect, useMemo, useState } from 'react';
+import { VideoView, useVideoPlayer, type VideoSource } from 'expo-video';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -14,6 +14,11 @@ import {
   View,
 } from 'react-native';
 import { LEARN_NOW_COURSES } from '../data/courses';
+import {
+  LESSON_CLIP_DURATION_SEC,
+  resolveCourseVideoSource,
+  SHARED_COURSE_VIDEO,
+} from '../data/videoSources';
 import { useLearning } from '../store/learning';
 import { LIGHT_THEME, type AppTheme } from '../theme';
 import type { Course, Lesson, RootStackParams } from '../types';
@@ -53,24 +58,6 @@ const QUIZ_BANK: QuizQuestion[] = [
     answerIndex: 1,
   },
 ];
-
-const VIDEO_SOURCES: Record<string, string> = {
-  'ai-1': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-  'ai-2': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
-  'ai-3': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-  'ai-4': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
-  'ai-5': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
-  'web-1': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
-  'web-2': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4',
-  'ds-1': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-  'ds-2': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4',
-  'des-1': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
-  'des-2': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
-  'biz-1': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
-};
-
-const DEFAULT_VIDEO_URL =
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
 
 function formatDuration(totalSec: number): string {
   const safe = Math.max(0, Math.floor(totalSec));
@@ -121,11 +108,14 @@ export function LessonScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const videoUrl =
-    (currentLesson?.videoKey && VIDEO_SOURCES[currentLesson.videoKey]) || DEFAULT_VIDEO_URL;
+  const videoSource = useMemo(
+    () => resolveCourseVideoSource(course, currentLesson),
+    [course, currentLesson],
+  );
 
-  const player = useVideoPlayer(videoUrl, (p) => {
+  const player = useVideoPlayer(videoSource, (p) => {
     p.loop = false;
+    p.timeUpdateEventInterval = 1;
   });
 
   const [playbackSpeed, setPlaybackSpeed] = useState<0.5 | 1 | 1.5 | 2>(1);
@@ -133,8 +123,9 @@ export function LessonScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
   const [playerStatus, setPlayerStatus] = useState<string>('idle');
   const [lastErrorMessage, setLastErrorMessage] = useState<string | null>(null);
   const [videoError, setVideoError] = useState(false);
+  const activeSourceRef = useRef<VideoSource>(videoSource);
 
-  const lessonKey = currentLesson?.id ?? 'default-lesson';
+  const lessonKey = currentLesson?.id ?? `${course.id}-lesson-${currentIndex}`;
   const notes = notesByLesson[lessonKey] ?? [];
   const [noteInput, setNoteInput] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
@@ -146,25 +137,34 @@ export function LessonScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
   const [reviewAnswers, setReviewAnswers] = useState(false);
   const [pendingAdvanceAfterQuiz, setPendingAdvanceAfterQuiz] = useState(false);
 
-  const durationSec = currentLesson?.durationSec ?? 600;
+  const durationSec = LESSON_CLIP_DURATION_SEC;
   const passingScore = currentLesson?.quizPassingScore ?? 70;
   const canGoPrev = currentIndex > 0;
   const canGoNext = currentIndex < flatLessons.length - 1;
 
-  const loadStream = (url: string, autoplay = false) => {
+  const loadStream = async (source: VideoSource, autoplay = false) => {
+    activeSourceRef.current = source;
     setVideoError(false);
     setLastErrorMessage(null);
     setPlayerStatus('loading');
-    console.log('[LearnNow Video] Loading stream:', url);
+
     try {
-      player.replace(url);
+      const p = player as unknown as {
+        replaceAsync?: (src: VideoSource) => Promise<void>;
+        replace: (src: VideoSource) => void;
+      };
+      if (typeof p.replaceAsync === 'function') {
+        await p.replaceAsync(source);
+      } else {
+        p.replace(source);
+      }
+      player.timeUpdateEventInterval = 1;
       player.playbackRate = playbackSpeed;
       if (autoplay) {
         player.play();
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      console.error('[LearnNow Video] replace() failed:', msg);
       setLastErrorMessage(msg);
       setVideoError(true);
     }
@@ -177,33 +177,42 @@ export function LessonScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
     setSelectedAnswers({});
     setEditingNoteId(null);
     setNoteInput('');
-    loadStream(videoUrl, false);
-  }, [currentIndex, videoUrl]);
+    void loadStream(videoSource, false);
+  }, [currentIndex, videoSource]);
 
   useEffect(() => {
     try {
       player.playbackRate = playbackSpeed;
-    } catch (err) {
-      console.warn('[LearnNow Video] playbackRate update skipped:', err);
+    } catch {
+      // ignore
     }
   }, [playbackSpeed, player]);
 
   useEffect(() => {
     const timeSub = player.addListener('timeUpdate', (payload) => {
       if (typeof payload.currentTime === 'number') {
-        setPositionSec(payload.currentTime);
+        const clamped = Math.min(payload.currentTime, LESSON_CLIP_DURATION_SEC);
+        setPositionSec(clamped);
+        if (payload.currentTime >= LESSON_CLIP_DURATION_SEC) {
+          try {
+            player.pause();
+          } catch {
+            // ignore
+          }
+        }
       }
     });
+
     const statusSub = player.addListener('statusChange', (payload) => {
       const nextStatus = String(payload.status);
       setPlayerStatus(nextStatus);
-      console.log('[LearnNow Video] statusChange:', nextStatus, payload.error ?? '');
       if (payload.status === 'error') {
-        const errMsg = payload.error?.message ?? 'Stream decode or network error occurred.';
+        const errMsg = payload.error?.message ?? 'Local video decode error occurred.';
         setLastErrorMessage(errMsg);
         setVideoError(true);
       }
     });
+
     return () => {
       timeSub.remove();
       statusSub.remove();
@@ -228,11 +237,8 @@ export function LessonScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
     const totalModules = flatLessons.length;
     const completedCount = flatLessons.filter((item) => completedLessonIds[item.lesson.id]).length;
     const remainingCount = Math.max(0, totalModules - completedCount);
-    const totalTimeSec = flatLessons.reduce((sum, item) => sum + (item.lesson.durationSec || 0), 0);
-    const remainingTimeSec = flatLessons.reduce(
-      (sum, item) => (completedLessonIds[item.lesson.id] ? sum : sum + (item.lesson.durationSec || 0)),
-      0,
-    );
+    const totalTimeSec = totalModules * LESSON_CLIP_DURATION_SEC;
+    const remainingTimeSec = remainingCount * LESSON_CLIP_DURATION_SEC;
     return { totalModules, completedCount, remainingCount, totalTimeSec, remainingTimeSec };
   }, [flatLessons, completedLessonIds]);
 
@@ -269,7 +275,7 @@ export function LessonScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
     } else {
       saveLessonNote(lessonKey, {
         id: String(Date.now()),
-        seconds: Math.floor(positionSec),
+        seconds: Math.min(Math.floor(positionSec), LESSON_CLIP_DURATION_SEC),
         text: trimmed,
       });
     }
@@ -354,7 +360,7 @@ export function LessonScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
           <View style={[styles.playerBox, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}>
             <View style={styles.playerTopMeta}>
               <Text style={[styles.weekPill, { color: theme.badgeText, backgroundColor: theme.badgeBg }]}>
-                Week {currentEntry?.week ?? 1} · {playerStatus}
+                Week {currentEntry?.week ?? 1} · Local MP4 · {playerStatus}
               </Text>
               <Text style={[styles.timeText, { color: theme.text }]}>
                 {formatDuration(positionSec)} / {formatDuration(durationSec)}
@@ -365,30 +371,17 @@ export function LessonScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
               <View style={[styles.videoFallback, { backgroundColor: theme.surface, borderColor: theme.border }]}>
                 <Ionicons name="videocam-off-outline" size={28} color={theme.textMuted} />
                 <Text style={[styles.fallbackTitle, { color: theme.text }]}>
-                  HTTPS video stream unavailable
+                  Local video unavailable
                 </Text>
                 <Text style={[styles.fallbackSub, { color: theme.textMuted }]}>
-                  {lastErrorMessage ?? 'Check network access or retry the fallback MP4 stream.'}
+                  {lastErrorMessage ?? 'Verify assets/video/video.mp4 exists and retry.'}
                 </Text>
-                <View style={styles.fallbackActions}>
-                  <Pressable
-                    onPress={() => loadStream(videoUrl, true)}
-                    style={[styles.retryBtn, { backgroundColor: theme.primary }]}
-                  >
-                    <Text style={[styles.retryBtnText, { color: primaryTextColor }]}>Retry Lesson</Text>
-                  </Pressable>
-                  {videoUrl !== DEFAULT_VIDEO_URL && (
-                    <Pressable
-                      onPress={() => loadStream(DEFAULT_VIDEO_URL, true)}
-                      style={[
-                        styles.secondaryFallbackBtn,
-                        { borderColor: theme.border, backgroundColor: theme.surfaceAlt },
-                      ]}
-                    >
-                      <Text style={[styles.secondaryFallbackText, { color: theme.text }]}>Fallback MP4</Text>
-                    </Pressable>
-                  )}
-                </View>
+                <Pressable
+                  onPress={() => void loadStream(SHARED_COURSE_VIDEO, true)}
+                  style={[styles.retryBtn, { backgroundColor: theme.primary }]}
+                >
+                  <Text style={[styles.retryBtnText, { color: primaryTextColor }]}>Retry Video</Text>
+                </Pressable>
               </View>
             ) : (
               <VideoView player={player} style={styles.videoPlayer} nativeControls contentFit="contain" />
@@ -416,9 +409,12 @@ export function LessonScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
               <Pressable
                 onPress={() => {
                   try {
+                    if (positionSec >= LESSON_CLIP_DURATION_SEC) {
+                      player.currentTime = 0;
+                    }
                     player.play();
-                  } catch (err) {
-                    console.error('[LearnNow Video] play() failed:', err);
+                  } catch {
+                    // ignore
                   }
                 }}
                 style={[styles.playSmallBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
@@ -470,9 +466,10 @@ export function LessonScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
               >
                 <Pressable
                   onPress={() => {
-                    setPositionSec(n.seconds);
+                    const target = Math.min(n.seconds, LESSON_CLIP_DURATION_SEC);
+                    setPositionSec(target);
                     try {
-                      player.currentTime = n.seconds;
+                      player.currentTime = target;
                     } catch {
                       // ignore
                     }
@@ -576,7 +573,7 @@ export function LessonScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
                         {entry.lesson.title}
                       </Text>
                       <Text style={[styles.moduleItemMeta, { color: theme.textMuted }]}>
-                        W{entry.week} · {formatDuration(entry.lesson.durationSec)}
+                        W{entry.week} · {formatDuration(LESSON_CLIP_DURATION_SEC)}
                       </Text>
                     </View>
                   </Pressable>
@@ -785,11 +782,8 @@ const styles = StyleSheet.create({
   },
   fallbackTitle: { fontSize: 14, fontWeight: '700' },
   fallbackSub: { fontSize: 12, textAlign: 'center' },
-  fallbackActions: { flexDirection: 'row', gap: 8, marginTop: 6 },
-  retryBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
+  retryBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, marginTop: 4 },
   retryBtnText: { fontSize: 12, fontWeight: '800' },
-  secondaryFallbackBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1 },
-  secondaryFallbackText: { fontSize: 12, fontWeight: '700' },
   playerControls: {
     flexDirection: 'row',
     justifyContent: 'space-between',
