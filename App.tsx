@@ -3,7 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { SafeAreaView, useColorScheme } from 'react-native';
+import { SafeAreaView } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomTabBar } from './src/components/BottomTabBar';
 import { CourseScreen } from './src/screens/CourseScreen';
@@ -12,7 +12,6 @@ import { ExploreScreen } from './src/screens/ExploreScreen';
 import { LearnTabScreen } from './src/screens/LearnTabScreen';
 import { LessonScreen } from './src/screens/LessonScreen';
 import { NotificationsScreen } from './src/screens/NotificationsScreen';
-import { ProfileTabScreen } from './src/screens/ProfileTabScreen';
 import { SearchTabScreen } from './src/screens/SearchTabScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { useDownloads } from './src/store/downloads';
@@ -32,25 +31,23 @@ Notifications.setNotificationHandler({
 const Stack = createNativeStackNavigator<RootStackParams>();
 
 function MainShell() {
-  const systemScheme = useColorScheme();
   const { activeTab, setActiveTab, themePreference } = useLearning();
-  const theme = resolveTheme(themePreference, systemScheme);
+  const theme = resolveTheme(themePreference);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
       {activeTab === 'Explore' && <ExploreScreen theme={theme} />}
       {activeTab === 'Learn' && <LearnTabScreen theme={theme} />}
       {activeTab === 'Search' && <SearchTabScreen theme={theme} />}
-      {activeTab === 'Profile' && <ProfileTabScreen theme={theme} />}
+      {activeTab === 'Settings' && <SettingsScreen theme={theme} />}
       <BottomTabBar activeTab={activeTab} onSelect={setActiveTab} theme={theme} />
     </SafeAreaView>
   );
 }
 
 export default function App() {
-  const systemScheme = useColorScheme();
   const themePreference = useLearning((s) => s.themePreference);
-  const theme = resolveTheme(themePreference, systemScheme);
+  const theme = resolveTheme(themePreference);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -85,7 +82,7 @@ export default function App() {
             component={NotificationsScreen}
             options={{ headerShown: true, title: 'Notifications' }}
           />
-          <Stack.Screen name="Settings">
+          <Stack.Screen name="Settings" options={{ headerShown: true, title: 'Settings' }}>
             {(props) => <SettingsScreen {...props} theme={theme} />}
           </Stack.Screen>
         </Stack.Navigator>

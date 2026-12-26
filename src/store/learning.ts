@@ -1,9 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { ThemePreference } from '../types';
 
-export type TabKey = 'Explore' | 'Learn' | 'Search' | 'Profile';
+export type TabKey = 'Explore' | 'Learn' | 'Search' | 'Settings';
+export type ThemeMode = 'light' | 'dark';
+export type AppLanguage = 'en' | 'ur-en';
 
 export interface QuizResult {
   score: number;
@@ -12,18 +13,31 @@ export interface QuizResult {
   updatedAt: string;
 }
 
+export interface TimestampNote {
+  id: string;
+  seconds: number;
+  text: string;
+}
+
 interface LearningState {
   activeTab: TabKey;
-  themePreference: ThemePreference;
+  themePreference: ThemeMode;
+  language: AppLanguage;
   enrolledIds: string[];
   completedLessonIds: Record<string, boolean>;
   quizScores: Record<string, QuizResult>;
+  notesByLesson: Record<string, TimestampNote[]>;
 
   setActiveTab: (tab: TabKey) => void;
-  setThemePreference: (pref: ThemePreference) => void;
+  setThemePreference: (pref: ThemeMode) => void;
+  setLanguage: (language: AppLanguage) => void;
   enrollCourse: (courseId: string) => void;
+  unenrollCourse: (courseId: string) => void;
   markLessonCompleted: (lessonId: string) => void;
   recordQuizScore: (lessonId: string, score: number, passingScore?: number) => QuizResult;
+  saveLessonNote: (lessonId: string, note: TimestampNote) => void;
+  updateLessonNote: (lessonId: string, noteId: string, text: string) => void;
+  deleteLessonNote: (lessonId: string, noteId: string) => void;
   resetProgress: () => void;
 }
 
@@ -31,13 +45,16 @@ export const useLearning = create<LearningState>()(
   persist(
     (set, get) => ({
       activeTab: 'Explore',
-      themePreference: 'system',
+      themePreference: 'light',
+      language: 'en',
       enrolledIds: ['applied-ai-agents'],
       completedLessonIds: {},
       quizScores: {},
+      notesByLesson: {},
 
       setActiveTab: (activeTab) => set({ activeTab }),
       setThemePreference: (themePreference) => set({ themePreference }),
+      setLanguage: (language) => set({ language }),
 
       enrollCourse: (courseId) =>
         set((state) =>
@@ -46,16 +63,22 @@ export const useLearning = create<LearningState>()(
             : { enrolledIds: [...state.enrolledIds, courseId] },
         ),
 
+      unenrollCourse: (courseId) =>
+        set((state) => ({
+          enrolledIds: state.enrolledIds.filter((id) => id !== courseId),
+        })),
+
       markLessonCompleted: (lessonId) =>
         set((state) => ({
           completedLessonIds: { ...state.completedLessonIds, [lessonId]: true },
         })),
 
       recordQuizScore: (lessonId, score, passingScore = 70) => {
+        const clampedScore = Math.max(0, Math.min(100, Math.round(score)));
         const prev = get().quizScores[lessonId];
-        const passed = score >= passingScore;
+        const passed = clampedScore >= passingScore;
         const result: QuizResult = {
-          score: Math.max(prev?.score ?? 0, score),
+          score: Math.max(prev?.score ?? 0, clampedScore),
           passed: Boolean(prev?.passed) || passed,
           attempts: (prev?.attempts ?? 0) + 1,
           updatedAt: new Date().toISOString(),
@@ -71,21 +94,65 @@ export const useLearning = create<LearningState>()(
         return result;
       },
 
+      saveLessonNote: (lessonId, note) =>
+        set((state) => ({
+          notesByLesson: {
+            ...state.notesByLesson,
+            [lessonId]: [note, ...(state.notesByLesson[lessonId] ?? [])],
+          },
+        })),
+
+      updateLessonNote: (lessonId, noteId, text) =>
+        set((state) => ({
+          notesByLesson: {
+            ...state.notesByLesson,
+            [lessonId]: (state.notesByLesson[lessonId] ?? []).map((n) =>
+              n.id === noteId ? { ...n, text } : n,
+            ),
+          },
+        })),
+
+      deleteLessonNote: (lessonId, noteId) =>
+        set((state) => ({
+          notesByLesson: {
+            ...state.notesByLesson,
+            [lessonId]: (state.notesByLesson[lessonId] ?? []).filter((n) => n.id !== noteId),
+          },
+        })),
+
       resetProgress: () =>
         set({
           enrolledIds: [],
           completedLessonIds: {},
           quizScores: {},
+          notesByLesson: {},
         }),
     }),
     {
       name: 'learnnow-learning-store',
       storage: createJSONStorage(() => AsyncStorage),
+      version: 2,
+      migrate: (persistedState) => {
+        const state = (persistedState as Partial<LearningState>) ?? {};
+        const rawTheme = state.themePreference as string | undefined;
+        const normalizedTheme: ThemeMode = rawTheme === 'dark' ? 'dark' : 'light';
+        return {
+          ...state,
+          themePreference: normalizedTheme,
+          language: state.language === 'ur-en' ? 'ur-en' : 'en',
+          enrolledIds: Array.isArray(state.enrolledIds) ? state.enrolledIds : ['applied-ai-agents'],
+          completedLessonIds: state.completedLessonIds ?? {},
+          quizScores: state.quizScores ?? {},
+          notesByLesson: state.notesByLesson ?? {},
+        };
+      },
       partialize: (state) => ({
         themePreference: state.themePreference,
+        language: state.language,
         enrolledIds: state.enrolledIds,
         completedLessonIds: state.completedLessonIds,
         quizScores: state.quizScores,
+        notesByLesson: state.notesByLesson,
       }),
     },
   ),
