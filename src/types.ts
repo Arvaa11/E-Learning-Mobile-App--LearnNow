@@ -1,3 +1,9 @@
+export type MainTab = 'Explore' | 'Learn' | 'Search' | 'Settings';
+
+export type ThemePreference = 'light' | 'dark';
+
+export type AppLanguage = 'en' | 'ur-en';
+
 export type ImageKey = 'ai' | 'business' | 'data' | 'design' | 'react' | 'hero';
 
 export type SortOption = 'popular' | 'newest' | 'price-asc' | 'rating';
@@ -7,15 +13,16 @@ export interface Lesson {
   title: string;
   durationSec: number;
   videoKey: string;
-  quizPassingScore: number; // 70% default in LearnNow
-  quizTimeLimitSec: number; // 60s default in LearnNow
+  quizPassingScore: number;
+  quizTimeLimitSec: number;
 }
 
 export interface Course {
   id: string;
   title: string;
   subtitle: string;
-  category: 'AI & ML' | 'Web Dev' | 'Data Science' | 'Design' | 'Business';
+  category: 'AI & ML' | 'Web Dev' | 'Data Science' | 'Design' | 'UI/UX Design' | 'Business';
+  subfield?: string;
   level: 'Beginner' | 'Intermediate' | 'Advanced';
   durationLabel: string;
   instructor: string;
@@ -25,6 +32,8 @@ export interface Course {
   learners: number;
   price: number;
   originalPrice: number;
+  updatedLabel?: string;
+  language?: string;
   isBestSeller?: boolean;
   isCertExam?: boolean;
   isCredential?: boolean;
@@ -43,3 +52,12 @@ export interface TopicItem {
   icon: string;
   skills: string[];
 }
+
+export type RootStackParams = {
+  Main: undefined;
+  Course: { course: Course };
+  Lesson: { course: Course; lesson?: Lesson };
+  Downloads: undefined;
+  Notifications: undefined;
+  Settings: undefined;
+};

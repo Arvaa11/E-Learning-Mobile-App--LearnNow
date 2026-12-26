@@ -14,6 +14,7 @@ import {
   View,
   type ImageSourcePropType,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LEARN_NOW_COURSES, TOPICS } from '../data/courses';
 import type { AppTheme } from '../theme';
 import type { Course, RootStackParams } from '../types';
@@ -40,6 +41,7 @@ const SAFE_TOPICS = Array.isArray(TOPICS) ? TOPICS : [];
 
 export function ExploreScreen({ theme }: { theme: AppTheme }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const insets = useSafeAreaInsets();
 
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const [coursesPage, setCoursesPage] = useState<CoursesPageState>(null);
@@ -114,12 +116,49 @@ export function ExploreScreen({ theme }: { theme: AppTheme }) {
     );
   };
 
+  const renderRowCard = (course: Course) => {
+    const skills = Array.isArray(course.skills) ? course.skills : [];
+    return (
+      <Pressable
+        key={course.id}
+        onPress={() => openCourseDetail(course)}
+        style={[styles.courseRow, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      >
+        <Image source={COURSE_IMAGES[course.imageKey] ?? HERO_IMAGE} style={styles.rowThumb} />
+        <View style={styles.rowBody}>
+          <Text style={[styles.cardTitle, { color: theme.text }]} numberOfLines={2}>
+            {course.title}
+          </Text>
+          <Text style={[styles.cardMeta, { color: theme.textMuted }]} numberOfLines={1}>
+            {course.provider} · {course.category}
+          </Text>
+          {skills.length > 0 && (
+            <Text style={[styles.skillText, { color: theme.primary }]} numberOfLines={1}>
+              {skills.slice(0, 3).join(' · ')}
+            </Text>
+          )}
+          <View style={styles.rowFooter}>
+            <Text style={[styles.ratingText, { color: theme.star }]}>
+              ★ {course.reviewCountLabel || course.rating}
+            </Text>
+            <Text style={[styles.priceText, { color: theme.text }]}>
+              {course.price === 0 ? 'Free' : `$${course.price}`}
+            </Text>
+          </View>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+      </Pressable>
+    );
+  };
+
   return (
     <>
-      <ScrollView style={{ flex: 1, backgroundColor: theme.bg }} contentContainerStyle={styles.container}>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: theme.bg }}
+        contentContainerStyle={[styles.container, { paddingTop: Math.max(insets.top, 12) + 18 }]}
+      >
         <Text style={[styles.screenTitle, { color: theme.text }]}>LearnNow</Text>
 
-        {/* Topics */}
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>Topics</Text>
           <Pressable onPress={() => openCoursesPage('All Topics & Courses', SAFE_COURSES)}>
@@ -161,7 +200,6 @@ export function ExploreScreen({ theme }: { theme: AppTheme }) {
           })}
         </View>
 
-        {/* Hero Banner */}
         <Pressable
           onPress={() => openCoursesPage('Career-Ready Cohorts', SAFE_COURSES)}
           style={[styles.centeredBannerWrap, { borderColor: theme.border, backgroundColor: theme.surface }]}
@@ -174,7 +212,6 @@ export function ExploreScreen({ theme }: { theme: AppTheme }) {
           />
         </Pressable>
 
-        {/* Top courses */}
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>Top courses</Text>
           <Pressable onPress={() => openCoursesPage('Top Courses', topCourses)}>
@@ -186,7 +223,6 @@ export function ExploreScreen({ theme }: { theme: AppTheme }) {
           {topCourses.map((course) => renderHorizontalCard(course, false))}
         </ScrollView>
 
-        {/* Certification Exams */}
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>Prepare for Industry Certification Exams</Text>
           <Pressable onPress={() => openCoursesPage('Certification Exams', certExams)}>
@@ -194,11 +230,10 @@ export function ExploreScreen({ theme }: { theme: AppTheme }) {
           </Pressable>
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hRow}>
-          {certExams.map((course) => renderHorizontalCard(course, false))}
-        </ScrollView>
+        <View style={styles.certList}>
+          {certExams.map((course) => renderRowCard(course))}
+        </View>
 
-        {/* Trending Skills */}
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>Trending Skills</Text>
           <Pressable onPress={() => openCoursesPage('Trending Skills', trendingSkills)}>
@@ -211,7 +246,6 @@ export function ExploreScreen({ theme }: { theme: AppTheme }) {
         </ScrollView>
       </ScrollView>
 
-      {/* Courses Page Modal with Search Bar & Row-Form Cards */}
       <Modal
         visible={coursesPage !== null}
         animationType="slide"
@@ -254,43 +288,7 @@ export function ExploreScreen({ theme }: { theme: AppTheme }) {
                 No courses match &ldquo;{searchQuery}&rdquo;.
               </Text>
             ) : (
-              filteredModalCourses.map((course) => {
-                const skills = Array.isArray(course.skills) ? course.skills : [];
-                return (
-                  <Pressable
-                    key={course.id}
-                    onPress={() => openCourseDetail(course)}
-                    style={[
-                      styles.courseRow,
-                      { backgroundColor: theme.surface, borderColor: theme.border },
-                    ]}
-                  >
-                    <Image source={COURSE_IMAGES[course.imageKey] ?? HERO_IMAGE} style={styles.rowThumb} />
-                    <View style={styles.rowBody}>
-                      <Text style={[styles.cardTitle, { color: theme.text }]} numberOfLines={2}>
-                        {course.title}
-                      </Text>
-                      <Text style={[styles.cardMeta, { color: theme.textMuted }]} numberOfLines={1}>
-                        {course.provider} · {course.category}
-                      </Text>
-                      {skills.length > 0 && (
-                        <Text style={[styles.skillText, { color: theme.primary }]} numberOfLines={1}>
-                          {skills.slice(0, 3).join(' · ')}
-                        </Text>
-                      )}
-                      <View style={styles.rowFooter}>
-                        <Text style={[styles.ratingText, { color: theme.star }]}>
-                          ★ {course.reviewCountLabel || course.rating}
-                        </Text>
-                        <Text style={[styles.priceText, { color: theme.text }]}>
-                          {course.price === 0 ? 'Free' : `$${course.price}`}
-                        </Text>
-                      </View>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
-                  </Pressable>
-                );
-              })
+              filteredModalCourses.map((course) => renderRowCard(course))
             )}
           </ScrollView>
         </SafeAreaView>
@@ -300,8 +298,8 @@ export function ExploreScreen({ theme }: { theme: AppTheme }) {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 18, paddingBottom: 36, gap: 14 },
-  screenTitle: { fontSize: 30, fontWeight: '800', letterSpacing: -0.4, marginTop: 6 },
+  container: { paddingHorizontal: 18, paddingBottom: 36, gap: 14 },
+  screenTitle: { fontSize: 30, fontWeight: '800', letterSpacing: -0.4 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
   sectionTitle: { fontSize: 20, fontWeight: '700', flex: 1, paddingRight: 8 },
   link: { fontSize: 15, fontWeight: '600' },
@@ -326,13 +324,8 @@ const styles = StyleSheet.create({
   },
   centeredBanner: { width: '100%', aspectRatio: 2.35 },
   hRow: { gap: 12, paddingVertical: 4, paddingRight: 6 },
-  hCard: {
-    width: 240,
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 10,
-    gap: 6,
-  },
+  hCard: { width: 240, borderRadius: 14, borderWidth: 1, padding: 10, gap: 6 },
+  certList: { gap: 10 },
   hThumb: { width: '100%', height: 112, borderRadius: 10 },
   cardTitle: { fontSize: 15, fontWeight: '700', lineHeight: 20 },
   cardMeta: { fontSize: 13 },

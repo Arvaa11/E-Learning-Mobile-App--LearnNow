@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaView } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BottomTabBar } from './src/components/BottomTabBar';
 import { CourseScreen } from './src/screens/CourseScreen';
 import { DownloadsScreen } from './src/screens/DownloadsScreen';
@@ -70,24 +71,26 @@ export default function App() {
   };
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.bg }}>
-      <NavigationContainer theme={navTheme}>
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="Main" component={MainShell} />
-          <Stack.Screen name="Course" component={CourseScreen} options={{ headerShown: true, title: 'Course' }} />
-          <Stack.Screen name="Lesson" component={LessonScreen} options={{ headerShown: true, title: 'Lesson' }} />
-          <Stack.Screen name="Downloads" component={DownloadsScreen} options={{ headerShown: true, title: 'Downloads' }} />
-          <Stack.Screen
-            name="Notifications"
-            component={NotificationsScreen}
-            options={{ headerShown: true, title: 'Notifications' }}
-          />
-          <Stack.Screen name="Settings" options={{ headerShown: true, title: 'Settings' }}>
-            {(props) => <SettingsScreen {...props} theme={theme} />}
-          </Stack.Screen>
-        </Stack.Navigator>
-      </NavigationContainer>
-      <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
-    </GestureHandlerRootView>
+    <SafeAreaProvider>
+      <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.bg }}>
+        <NavigationContainer theme={navTheme}>
+          <Stack.Navigator screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="Main" component={MainShell} />
+            <Stack.Screen name="Course" component={CourseScreen} options={{ headerShown: true, title: 'Course' }} />
+            <Stack.Screen name="Lesson" component={LessonScreen} options={{ headerShown: true, title: 'Lesson' }} />
+            <Stack.Screen name="Downloads" component={DownloadsScreen} options={{ headerShown: true, title: 'Downloads' }} />
+            <Stack.Screen
+              name="Notifications"
+              component={NotificationsScreen}
+              options={{ headerShown: true, title: 'Notifications' }}
+            />
+            <Stack.Screen name="Settings" options={{ headerShown: true, title: 'Settings' }}>
+              {(props) => <SettingsScreen {...props} theme={theme} />}
+            </Stack.Screen>
+          </Stack.Navigator>
+        </NavigationContainer>
+        <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
+      </GestureHandlerRootView>
+    </SafeAreaProvider>
   );
 }

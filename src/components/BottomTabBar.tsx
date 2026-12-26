@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { TabKey } from '../store/learning';
 import type { AppTheme } from '../theme';
+import type { MainTab } from '../types';
 
 const TAB_CONFIG: {
-  key: TabKey;
+  key: MainTab;
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
   activeIcon: keyof typeof Ionicons.glyphMap;
@@ -20,8 +20,8 @@ export function BottomTabBar({
   onSelect,
   theme,
 }: {
-  activeTab: TabKey;
-  onSelect: (tab: TabKey) => void;
+  activeTab: MainTab;
+  onSelect: (tab: MainTab) => void;
   theme: AppTheme;
 }) {
   return (

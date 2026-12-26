@@ -1,10 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import type { AppLanguage, MainTab, ThemePreference } from '../types';
 
-export type TabKey = 'Explore' | 'Learn' | 'Search' | 'Settings';
-export type ThemeMode = 'light' | 'dark';
-export type AppLanguage = 'en' | 'ur-en';
+export type TabKey = MainTab;
 
 export interface QuizResult {
   score: number;
@@ -21,7 +20,7 @@ export interface TimestampNote {
 
 interface LearningState {
   activeTab: TabKey;
-  themePreference: ThemeMode;
+  themePreference: ThemePreference;
   language: AppLanguage;
   enrolledIds: string[];
   completedLessonIds: Record<string, boolean>;
@@ -29,7 +28,7 @@ interface LearningState {
   notesByLesson: Record<string, TimestampNote[]>;
 
   setActiveTab: (tab: TabKey) => void;
-  setThemePreference: (pref: ThemeMode) => void;
+  setThemePreference: (pref: ThemePreference) => void;
   setLanguage: (language: AppLanguage) => void;
   enrollCourse: (courseId: string) => void;
   unenrollCourse: (courseId: string) => void;
@@ -133,12 +132,18 @@ export const useLearning = create<LearningState>()(
       storage: createJSONStorage(() => AsyncStorage),
       version: 2,
       migrate: (persistedState) => {
-        const state = (persistedState as Partial<LearningState>) ?? {};
+        const state = (persistedState as Partial<LearningState> & { activeTab?: string }) ?? {};
         const rawTheme = state.themePreference as string | undefined;
-        const normalizedTheme: ThemeMode = rawTheme === 'dark' ? 'dark' : 'light';
+        const rawTab = state.activeTab;
+        const normalizedTab: TabKey =
+          rawTab === 'Learn' || rawTab === 'Search' || rawTab === 'Settings'
+            ? rawTab
+            : 'Explore';
+
         return {
           ...state,
-          themePreference: normalizedTheme,
+          activeTab: normalizedTab,
+          themePreference: rawTheme === 'dark' ? 'dark' : 'light',
           language: state.language === 'ur-en' ? 'ur-en' : 'en',
           enrolledIds: Array.isArray(state.enrolledIds) ? state.enrolledIds : ['applied-ai-agents'],
           completedLessonIds: state.completedLessonIds ?? {},
