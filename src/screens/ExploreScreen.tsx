@@ -19,7 +19,7 @@ import { LEARN_NOW_COURSES, TOPICS } from '../data/courses';
 import type { AppTheme } from '../theme';
 import type { Course, RootStackParams } from '../types';
 
-const HERO_IMAGE = require('../../assets/hero-image.jpeg');
+const HERO_IMAGE = require('../../assets/hero-img.png');
 
 const COURSE_IMAGES: Record<Course['imageKey'], ImageSourcePropType> = {
   ai: require('../../assets/courses/ai.jpg'),
@@ -47,10 +47,14 @@ export function ExploreScreen({ theme }: { theme: AppTheme }) {
   const [coursesPage, setCoursesPage] = useState<CoursesPageState>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const topCourses = useMemo(
-    () => (selectedTopic ? SAFE_COURSES.filter((c) => c.category === selectedTopic) : SAFE_COURSES),
-    [selectedTopic],
-  );
+  const topCourses = useMemo(() => {
+    const scoped = selectedTopic
+      ? SAFE_COURSES.filter((c) => c.category === selectedTopic)
+      : SAFE_COURSES;
+    if (scoped.length >= 2) return scoped;
+    const extras = SAFE_COURSES.filter((c) => !scoped.some((s) => s.id === c.id));
+    return [...scoped, ...extras];
+  }, [selectedTopic]);
 
   const certExams = useMemo(() => {
     const exams = SAFE_COURSES.filter((c) => c.isCertExam);
@@ -61,7 +65,10 @@ export function ExploreScreen({ theme }: { theme: AppTheme }) {
   const trendingSkills = useMemo(() => {
     const creds = SAFE_COURSES.filter((c) => c.isCredential || c.isTrending);
     const scoped = selectedTopic ? creds.filter((c) => c.category === selectedTopic) : creds;
-    return scoped.length > 0 ? scoped : SAFE_COURSES;
+    if (scoped.length >= 2) return scoped;
+    if (creds.length >= 2) return creds;
+    const extras = SAFE_COURSES.filter((c) => !scoped.some((s) => s.id === c.id));
+    return [...scoped, ...extras];
   }, [selectedTopic]);
 
   const openCoursesPage = (title: string, courses: Course[], initialQuery = '') => {
@@ -94,13 +101,20 @@ export function ExploreScreen({ theme }: { theme: AppTheme }) {
     });
   }, [coursesPage, searchQuery]);
 
-  const renderHorizontalCard = (course: Course, showSkills = false) => {
+  const renderHorizontalCard = (course: Course, showSkills = false, isLast = false) => {
     const skills = Array.isArray(course.skills) ? course.skills : [];
     return (
       <Pressable
         key={course.id}
         onPress={() => openCoursesPage(course.title, SAFE_COURSES, course.title)}
-        style={[styles.hCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        style={[
+          styles.hCard,
+          {
+            backgroundColor: theme.surface,
+            borderColor: theme.border,
+            marginRight: isLast ? 0 : 12,
+          },
+        ]}
       >
         <Image source={COURSE_IMAGES[course.imageKey] ?? HERO_IMAGE} style={styles.hThumb} />
         <Text style={[styles.cardTitle, { color: theme.text }]} numberOfLines={2}>
@@ -207,7 +221,7 @@ export function ExploreScreen({ theme }: { theme: AppTheme }) {
           <Image
             source={HERO_IMAGE}
             style={styles.centeredBanner}
-            resizeMode="contain"
+            resizeMode="cover"
             accessibilityLabel="Career-Ready Cohorts on LearnNow"
           />
         </Pressable>
@@ -219,8 +233,15 @@ export function ExploreScreen({ theme }: { theme: AppTheme }) {
           </Pressable>
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hRow}>
-          {topCourses.map((course) => renderHorizontalCard(course, false))}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          nestedScrollEnabled
+          contentContainerStyle={styles.hRow}
+        >
+          {topCourses.map((course, idx) =>
+            renderHorizontalCard(course, false, idx === topCourses.length - 1),
+          )}
         </ScrollView>
 
         <View style={styles.sectionHeader}>
@@ -241,8 +262,15 @@ export function ExploreScreen({ theme }: { theme: AppTheme }) {
           </Pressable>
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hRow}>
-          {trendingSkills.map((course) => renderHorizontalCard(course, true))}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          nestedScrollEnabled
+          contentContainerStyle={styles.hRow}
+        >
+          {trendingSkills.map((course, idx) =>
+            renderHorizontalCard(course, true, idx === trendingSkills.length - 1),
+          )}
         </ScrollView>
       </ScrollView>
 
@@ -320,11 +348,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: 'hidden',
     marginVertical: 4,
-    padding: 8,
+    padding: 0,
   },
-  centeredBanner: { width: '100%', aspectRatio: 2.35 },
-  hRow: { gap: 12, paddingVertical: 4, paddingRight: 6 },
-  hCard: { width: 240, borderRadius: 14, borderWidth: 1, padding: 10, gap: 6 },
+  centeredBanner: {
+    width: '100%',
+    height: 176,
+    borderRadius: 14,
+  },
+  hRow: { paddingVertical: 4, paddingRight: 12 },
+  hCard: { width: 220, borderRadius: 14, borderWidth: 1, padding: 10, gap: 6 },
   certList: { gap: 10 },
   hThumb: { width: '100%', height: 112, borderRadius: 10 },
   cardTitle: { fontSize: 15, fontWeight: '700', lineHeight: 20 },

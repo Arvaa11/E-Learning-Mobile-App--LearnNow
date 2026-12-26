@@ -12,6 +12,7 @@ import {
   View,
   type ImageSourcePropType,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LEARN_NOW_COURSES, TOPICS, filterAndSortCourses } from '../data/courses';
 import { LIGHT_THEME, type AppTheme } from '../theme';
 import type { Course, RootStackParams, SortOption } from '../types';
@@ -39,6 +40,7 @@ const SORT_OPTIONS: { key: SortOption; label: string }[] = [
 
 export function SearchTabScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const insets = useSafeAreaInsets();
 
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export function SearchTabScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
         subtitle: c.subtitle ?? '',
         instructor: c.instructor ?? '',
         provider: c.provider ?? '',
-        category: c.category ?? '',
+        category: c.category ?? 'AI & ML',
         createdAt: c.createdAt ?? '',
         skills: Array.isArray(c.skills) ? c.skills : [],
         tools: Array.isArray(c.tools) ? c.tools : [],
@@ -87,18 +89,12 @@ export function SearchTabScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: theme.bg }}
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[styles.container, { paddingTop: Math.max(insets.top, 12) + 18 }]}
       keyboardShouldPersistTaps="handled"
     >
       <Text style={[styles.heading, { color: theme.text }]}>Search</Text>
 
-      {/* Search bar */}
-      <View
-        style={[
-          styles.searchBox,
-          { backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
-      >
+      <View style={[styles.searchBox, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <Ionicons name="search-outline" size={18} color={theme.textMuted} />
         <TextInput
           value={query}
@@ -116,7 +112,6 @@ export function SearchTabScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
         )}
       </View>
 
-      {/* Category filters */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
         <Pressable
           onPress={() => setSelectedCategory(null)}
@@ -160,7 +155,6 @@ export function SearchTabScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
         })}
       </ScrollView>
 
-      {/* Sort pills */}
       <View style={styles.sortRow}>
         {SORT_OPTIONS.map((opt) => {
           const active = sortBy === opt.key;
@@ -207,15 +201,9 @@ export function SearchTabScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
             <Pressable
               key={course.id}
               onPress={() => navigation.navigate('Course', { course })}
-              style={[
-                styles.rowCard,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
+              style={[styles.rowCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
             >
-              <Image
-                source={COURSE_IMAGES[course.imageKey] ?? HERO_IMAGE}
-                style={styles.thumb}
-              />
+              <Image source={COURSE_IMAGES[course.imageKey] ?? HERO_IMAGE} style={styles.thumb} />
               <View style={styles.rowBody}>
                 <Text style={[styles.title, { color: theme.text }]} numberOfLines={2}>
                   {course.title}
@@ -245,8 +233,8 @@ export function SearchTabScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, paddingBottom: 36, gap: 12 },
-  heading: { fontSize: 28, fontWeight: '800', marginTop: 6 },
+  container: { paddingHorizontal: 16, paddingBottom: 36, gap: 12 },
+  heading: { fontSize: 28, fontWeight: '800' },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,43 +1,33 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useLearning, type AppLanguage } from '../store/learning';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLearning } from '../store/learning';
 import { LIGHT_THEME, type AppTheme } from '../theme';
+import type { AppLanguage, ThemePreference } from '../types';
 
 export function SettingsScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
-  const store = useLearning() as unknown as {
-    themePreference?: 'light' | 'dark' | 'system';
-    setThemePreference?: (pref: 'light' | 'dark') => void;
-    language?: AppLanguage;
-    setLanguage?: (lang: AppLanguage) => void;
-  };
+  const insets = useSafeAreaInsets();
+  const themePreference = useLearning((s) => s.themePreference);
+  const setThemePreference = useLearning((s) => s.setThemePreference);
+  const language = useLearning((s) => s.language);
+  const setLanguage = useLearning((s) => s.setLanguage);
 
-  const activeTheme: 'light' | 'dark' =
-    store.themePreference === 'dark' ? 'dark' : 'light';
-  const activeLanguage: AppLanguage = store.language === 'ur-en' ? 'ur-en' : 'en';
-
-  const primaryTextColor =
-    (theme as AppTheme & { primaryText?: string }).primaryText ?? '#FFFFFF';
+  const primaryTextColor = (theme as AppTheme & { primaryText?: string }).primaryText ?? '#FFFFFF';
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: theme.bg }}
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[styles.container, { paddingTop: Math.max(insets.top, 12) + 18 }]}
     >
       <Text style={[styles.heading, { color: theme.text }]}>Settings</Text>
 
-      {/* Theme: Light / Dark */}
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
-      >
+      <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <View style={styles.cardHeader}>
           <Ionicons name="contrast-outline" size={20} color={theme.primary} />
           <Text style={[styles.cardTitle, { color: theme.text }]}>Appearance</Text>
         </View>
         <Text style={[styles.cardHint, { color: theme.textMuted }]}>
-          Current theme: {activeTheme === 'dark' ? 'Dark' : 'Light'}
+          Current theme: {themePreference === 'dark' ? 'Dark' : 'Light'}
         </Text>
 
         <View style={styles.optionRow}>
@@ -45,13 +35,13 @@ export function SettingsScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
             [
               { key: 'light', label: 'Light', icon: 'sunny-outline' },
               { key: 'dark', label: 'Dark', icon: 'moon-outline' },
-            ] as const
+            ] as { key: ThemePreference; label: string; icon: keyof typeof Ionicons.glyphMap }[]
           ).map((item) => {
-            const selected = activeTheme === item.key;
+            const selected = themePreference === item.key;
             return (
               <Pressable
                 key={item.key}
-                onPress={() => store.setThemePreference?.(item.key)}
+                onPress={() => setThemePreference(item.key)}
                 style={[
                   styles.optionBtn,
                   {
@@ -65,12 +55,7 @@ export function SettingsScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
                   size={18}
                   color={selected ? primaryTextColor : theme.textMuted}
                 />
-                <Text
-                  style={[
-                    styles.optionLabel,
-                    { color: selected ? primaryTextColor : theme.text },
-                  ]}
-                >
+                <Text style={[styles.optionLabel, { color: selected ? primaryTextColor : theme.text }]}>
                   {item.label}
                 </Text>
               </Pressable>
@@ -79,19 +64,13 @@ export function SettingsScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
         </View>
       </View>
 
-      {/* Language */}
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
-      >
+      <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <View style={styles.cardHeader}>
           <Ionicons name="language-outline" size={20} color={theme.primary} />
           <Text style={[styles.cardTitle, { color: theme.text }]}>Language</Text>
         </View>
         <Text style={[styles.cardHint, { color: theme.textMuted }]}>
-          Selected: {activeLanguage === 'ur-en' ? 'Urdu / English' : 'English'}
+          Selected: {language === 'ur-en' ? 'Urdu / English' : 'English'}
         </Text>
 
         <View style={styles.optionRow}>
@@ -99,13 +78,13 @@ export function SettingsScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
             [
               { key: 'en', label: 'English' },
               { key: 'ur-en', label: 'Urdu / English' },
-            ] as const
+            ] as { key: AppLanguage; label: string }[]
           ).map((item) => {
-            const selected = activeLanguage === item.key;
+            const selected = language === item.key;
             return (
               <Pressable
                 key={item.key}
-                onPress={() => store.setLanguage?.(item.key)}
+                onPress={() => setLanguage(item.key)}
                 style={[
                   styles.optionBtn,
                   {
@@ -114,12 +93,7 @@ export function SettingsScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
                   },
                 ]}
               >
-                <Text
-                  style={[
-                    styles.optionLabel,
-                    { color: selected ? primaryTextColor : theme.text },
-                  ]}
-                >
+                <Text style={[styles.optionLabel, { color: selected ? primaryTextColor : theme.text }]}>
                   {item.label}
                 </Text>
               </Pressable>
@@ -132,8 +106,8 @@ export function SettingsScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 18, gap: 16 },
-  heading: { fontSize: 28, fontWeight: '800', marginTop: 6 },
+  container: { paddingHorizontal: 18, paddingBottom: 36, gap: 16 },
+  heading: { fontSize: 28, fontWeight: '800' },
   card: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 10 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardTitle: { fontSize: 17, fontWeight: '800' },

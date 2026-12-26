@@ -11,6 +11,7 @@ import {
   View,
   type ImageSourcePropType,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LEARN_NOW_COURSES } from '../data/courses';
 import { useLearning } from '../store/learning';
 import { LIGHT_THEME, type AppTheme } from '../theme';
@@ -34,19 +35,14 @@ function getCourseLessons(course: Course): Lesson[] {
 
 export function LearnTabScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const insets = useSafeAreaInsets();
 
-  const store = useLearning() as unknown as {
-    enrolledIds?: string[];
-    completedLessonIds?: Record<string, boolean>;
-    quizScores?: Record<string, { score?: number; passed?: boolean }>;
-    setActiveTab?: (tab: 'Explore' | 'Learn' | 'Search' | 'Profile') => void;
-  };
+  const enrolledIds = useLearning((s) => s.enrolledIds);
+  const completedLessonIds = useLearning((s) => s.completedLessonIds);
+  const quizScores = useLearning((s) => s.quizScores);
+  const setActiveTab = useLearning((s) => s.setActiveTab);
 
-  const enrolledIds = Array.isArray(store.enrolledIds) ? store.enrolledIds : [];
-  const completedLessonIds = store.completedLessonIds ?? {};
-  const quizScores = store.quizScores ?? {};
   const primaryTextColor = (theme as AppTheme & { primaryText?: string }).primaryText ?? '#FFFFFF';
-
   const safeCourses = Array.isArray(LEARN_NOW_COURSES) ? LEARN_NOW_COURSES : [];
 
   const enrolledCourses = useMemo(() => {
@@ -58,7 +54,8 @@ export function LearnTabScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
     const allLessons = safeCourses.flatMap(getCourseLessons);
     const completedCount = allLessons.filter((l) => Boolean(completedLessonIds[l.id])).length;
     const scores = Object.values(quizScores).filter(
-      (r): r is { score: number; passed?: boolean } => typeof r?.score === 'number',
+      (r): r is { score: number; passed: boolean; attempts: number; updatedAt: string } =>
+        typeof r?.score === 'number',
     );
     const avgScore =
       scores.length > 0
@@ -70,7 +67,7 @@ export function LearnTabScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: theme.bg }}
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[styles.container, { paddingTop: Math.max(insets.top, 12) + 18 }]}
     >
       <Text style={[styles.heading, { color: theme.text }]}>My Learning</Text>
 
@@ -138,9 +135,7 @@ export function LearnTabScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
               </View>
 
               <Pressable
-                onPress={() =>
-                  navigation.navigate('Lesson', { course, lesson: nextLesson } as never)
-                }
+                onPress={() => navigation.navigate('Lesson', { course, lesson: nextLesson })}
                 style={[styles.cta, { backgroundColor: theme.primary }]}
               >
                 <Ionicons name="play" size={16} color={primaryTextColor} />
@@ -154,7 +149,7 @@ export function LearnTabScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
       )}
 
       <Pressable
-        onPress={() => store.setActiveTab?.('Explore')}
+        onPress={() => setActiveTab('Explore')}
         style={[styles.browseBtn, { borderColor: theme.border, backgroundColor: theme.surfaceAlt }]}
       >
         <Text style={[styles.browseText, { color: theme.text }]}>Browse More Courses</Text>
@@ -164,7 +159,7 @@ export function LearnTabScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, paddingBottom: 36, gap: 14 },
+  container: { paddingHorizontal: 16, paddingBottom: 36, gap: 14 },
   heading: { fontSize: 28, fontWeight: '800' },
   statsRow: { flexDirection: 'row', gap: 10 },
   statCard: { flex: 1, borderWidth: 1, borderRadius: 12, padding: 12, alignItems: 'center', gap: 2 },
