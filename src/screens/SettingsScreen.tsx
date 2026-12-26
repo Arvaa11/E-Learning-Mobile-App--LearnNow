@@ -1,11 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLearning } from '../store/learning';
 import { LIGHT_THEME, type AppTheme } from '../theme';
-import type { AppLanguage, ThemePreference } from '../types';
+import type { AppLanguage, RootStackParams, ThemePreference } from '../types';
 
 export function SettingsScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const insets = useSafeAreaInsets();
   const themePreference = useLearning((s) => s.themePreference);
   const setThemePreference = useLearning((s) => s.setThemePreference);
@@ -20,6 +23,31 @@ export function SettingsScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
       contentContainerStyle={[styles.container, { paddingTop: Math.max(insets.top, 12) + 18 }]}
     >
       <Text style={[styles.heading, { color: theme.text }]}>Settings</Text>
+
+      <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <View style={styles.cardHeader}>
+          <Ionicons name="folder-outline" size={20} color={theme.primary} />
+          <Text style={[styles.cardTitle, { color: theme.text }]}>Library & Alerts</Text>
+        </View>
+
+        <Pressable
+          onPress={() => navigation.navigate('Downloads')}
+          style={[styles.navRow, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}
+        >
+          <Ionicons name="download-outline" size={18} color={theme.primary} />
+          <Text style={[styles.navRowLabel, { color: theme.text }]}>Downloads</Text>
+          <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+        </Pressable>
+
+        <Pressable
+          onPress={() => navigation.navigate('Notifications')}
+          style={[styles.navRow, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}
+        >
+          <Ionicons name="notifications-outline" size={18} color={theme.primary} />
+          <Text style={[styles.navRowLabel, { color: theme.text }]}>Notifications</Text>
+          <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+        </Pressable>
+      </View>
 
       <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <View style={styles.cardHeader}>
@@ -112,6 +140,16 @@ const styles = StyleSheet.create({
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardTitle: { fontSize: 17, fontWeight: '800' },
   cardHint: { fontSize: 13, fontWeight: '600' },
+  navRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 13,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  navRowLabel: { flex: 1, fontSize: 15, fontWeight: '700' },
   optionRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
   optionBtn: {
     flex: 1,

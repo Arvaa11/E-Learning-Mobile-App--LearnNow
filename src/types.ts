@@ -1,7 +1,6 @@
 export type MainTab = 'Explore' | 'Learn' | 'Search' | 'Settings';
 
-export type ThemePreference = 'light' | 'dark';
-
+export type ThemePreference = 'system' | 'light' | 'dark';
 export type AppLanguage = 'en' | 'ur-en';
 
 export type ImageKey = 'ai' | 'business' | 'data' | 'design' | 'react' | 'hero';
