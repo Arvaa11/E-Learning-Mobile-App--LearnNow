@@ -6,13 +6,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LEARN_NOW_COURSES } from '../data/courses';
 import {
   LESSON_CLIP_DURATION_SEC,
@@ -69,6 +69,7 @@ function formatDuration(totalSec: number): string {
 }
 
 export function LessonScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const route = useRoute<RouteProp<RootStackParams, 'Lesson'>>();
 
@@ -324,9 +325,20 @@ export function LessonScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
     openQuiz(canGoNext);
   };
 
+  const topClearance = Math.max(insets.top, 10) + 10;
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
-      <View style={[styles.topBar, { borderBottomColor: theme.border, backgroundColor: theme.surface }]}>
+    <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: theme.bg }}>
+      <View
+        style={[
+          styles.topBar,
+          {
+            borderBottomColor: theme.border,
+            backgroundColor: theme.surface,
+            paddingTop: topClearance,
+          },
+        ]}
+      >
         <Pressable onPress={() => navigation.goBack()} style={styles.iconBtn}>
           <Ionicons name="chevron-back" size={22} color={theme.text} />
         </Pressable>
@@ -525,7 +537,14 @@ export function LessonScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
 
         {sidebarOpen && (
           <View
-            style={[styles.sidebar, { backgroundColor: theme.surface, borderLeftColor: theme.border }]}
+            style={[
+              styles.sidebar,
+              {
+                backgroundColor: theme.surface,
+                borderLeftColor: theme.border,
+                paddingTop: topClearance,
+              },
+            ]}
           >
             <Text style={[styles.sidebarTitle, { color: theme.text }]}>Course Progress</Text>
             <View style={[styles.statBox, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}>
@@ -585,8 +604,13 @@ export function LessonScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
       </View>
 
       <Modal visible={quizVisible} animationType="slide" onRequestClose={skipQuizAndContinue}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
-          <View style={[styles.quizHeader, { borderBottomColor: theme.border }]}>
+        <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: theme.bg }}>
+          <View
+            style={[
+              styles.quizHeader,
+              { borderBottomColor: theme.border, paddingTop: topClearance },
+            ]}
+          >
             <View style={{ flex: 1 }}>
               <Text style={[styles.quizTitle, { color: theme.text }]}>
                 Lesson Quiz ({passingScore}% to pass)
@@ -747,7 +771,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingBottom: 12,
     borderBottomWidth: 1,
   },
   iconBtn: { padding: 4 },
@@ -829,54 +853,79 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
   },
-  navBtnText: { fontSize: 15, fontWeight: '800' },
-  sidebar: { width: 230, borderLeftWidth: 1, padding: 12, gap: 10 },
-  sidebarTitle: { fontSize: 16, fontWeight: '800' },
-  statBox: { borderWidth: 1, borderRadius: 12, padding: 10, gap: 4 },
+  navBtnText: { fontSize: 14, fontWeight: '800' },
+  sidebar: {
+    width: 230,
+    borderLeftWidth: 1,
+    paddingHorizontal: 10,
+    paddingBottom: 14,
+    gap: 10,
+  },
+  sidebarTitle: { fontSize: 15, fontWeight: '800' },
+  statBox: { borderWidth: 1, borderRadius: 10, padding: 10, gap: 3 },
   statLine: { fontSize: 12, fontWeight: '700' },
-  moduleItem: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 10, padding: 9 },
+  moduleItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 8,
+  },
   moduleItemTitle: { fontSize: 12, fontWeight: '700' },
-  moduleItemMeta: { fontSize: 11 },
+  moduleItemMeta: { fontSize: 11, fontWeight: '600', marginTop: 2 },
   quizHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    padding: 16,
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
     borderBottomWidth: 1,
   },
   quizTitle: { fontSize: 18, fontWeight: '800' },
-  quizSub: { fontSize: 12, marginTop: 2 },
+  quizSub: { fontSize: 12, fontWeight: '600', marginTop: 2 },
   closeQuizBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quizBody: { padding: 16, gap: 14, paddingBottom: 36 },
+  quizBody: { padding: 16, gap: 12, paddingBottom: 36 },
   qCard: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 8 },
-  qPrompt: { fontSize: 15, fontWeight: '700' },
+  qPrompt: { fontSize: 14, fontWeight: '700', lineHeight: 20 },
   optRow: { borderWidth: 1, borderRadius: 10, padding: 11 },
-  optText: { fontSize: 14, fontWeight: '600' },
-  resultBox: { borderWidth: 1, borderRadius: 12, padding: 14 },
-  resultTitle: { fontSize: 16, fontWeight: '800', textAlign: 'center' },
+  optText: { fontSize: 13, fontWeight: '600' },
+  resultBox: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 10 },
+  resultTitle: { fontSize: 14, fontWeight: '800' },
   reviewToggleBtn: {
-    marginTop: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    borderRadius: 10,
     borderWidth: 1,
+    borderRadius: 10,
+    paddingVertical: 9,
   },
-  reviewToggleText: { fontSize: 13, fontWeight: '700' },
-  reviewCard: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 4 },
-  reviewLine: { fontSize: 13, fontWeight: '600' },
-  quizActions: { flexDirection: 'row', gap: 10 },
-  submitQuizBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: 'center' },
-  submitQuizText: { fontSize: 15, fontWeight: '800' },
-  secondaryQuizBtn: { paddingHorizontal: 18, paddingVertical: 14, borderRadius: 12, borderWidth: 1, alignItems: 'center' },
+  reviewToggleText: { fontSize: 13, fontWeight: '800' },
+  reviewCard: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 5 },
+  reviewLine: { fontSize: 12, fontWeight: '700' },
+  quizActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  secondaryQuizBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 13,
+  },
+  submitQuizBtn: {
+    flex: 2,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 13,
+  },
+  submitQuizText: { fontSize: 14, fontWeight: '800' },
 });
