@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Component, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { MainShell } from './src/navigation/MainShell.tsx';
+import { MainShell } from './src/navigation/MainShell';
 import { CourseDetailScreen } from './src/screens/CourseDetailScreen';
 import { DownloadsScreen } from './src/screens/DownloadsScreen';
 import { LessonScreen } from './src/screens/LessonScreen';
@@ -12,7 +12,6 @@ import { NotificationsScreen } from './src/screens/NotificationsScreen';
 import { useLearning } from './src/store/learning';
 import { resolveTheme, type AppTheme } from './src/theme';
 import type { RootStackParams } from './src/types';
-import { useColorScheme } from 'react-native';
 
 const Stack = createNativeStackNavigator<RootStackParams>();
 

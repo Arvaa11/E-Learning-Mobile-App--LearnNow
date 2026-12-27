@@ -6,6 +6,8 @@ export type AppLanguage = 'en' | 'ur-en';
 export type ImageKey = 'ai' | 'business' | 'data' | 'design' | 'react' | 'hero';
 
 export type SortOption = 'popular' | 'newest' | 'price-asc' | 'rating';
+import type { NavigatorScreenParams } from '@react-navigation/native';
+
 
 export interface Lesson {
   id: string;
@@ -52,11 +54,18 @@ export interface TopicItem {
   skills: string[];
 }
 
+export type MainTabParams = {
+  Explore: undefined;
+  Learn: undefined;
+  Search: undefined;
+  Settings: undefined;
+};
+
+
 export type RootStackParams = {
-  Main: undefined;
+  Main: NavigatorScreenParams<MainTabParams> | undefined;
   Course: { course: Course };
   Lesson: { course: Course; lesson?: Lesson };
   Downloads: undefined;
   Notifications: undefined;
-  Settings: undefined;
 };

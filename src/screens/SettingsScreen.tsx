@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-<<<<<<< HEAD
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,15 +9,6 @@ import { resolveTheme, type AppTheme } from '../theme';
 import type { AppLanguage, RootStackParams, ThemePreference } from '../types';
 
 export function SettingsScreen({ theme: propTheme }: { theme?: AppTheme }) {
-=======
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLearning } from '../store/learning';
-import { LIGHT_THEME, type AppTheme } from '../theme';
-import type { AppLanguage, RootStackParams, ThemePreference } from '../types';
-
-export function SettingsScreen({ theme = LIGHT_THEME }: { theme?: AppTheme }) {
->>>>>>> a6e3505 (Update mobile app)
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const insets = useSafeAreaInsets();
 
@@ -208,11 +198,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   navRowLabel: { flex: 1, fontSize: 15, fontWeight: '700' },
-<<<<<<< HEAD
   optionRow: { flexDirection: 'row', gap: 8, marginTop: 2 },
-=======
-  optionRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
->>>>>>> a6e3505 (Update mobile app)
   optionBtn: {
     flex: 1,
     flexDirection: 'row',
